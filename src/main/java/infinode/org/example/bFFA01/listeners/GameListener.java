@@ -88,6 +88,8 @@ public class GameListener implements Listener {
     private final Map<UUID, Integer> boardSeen = new ConcurrentHashMap<>();
     private final CombatClock combatClock = new CombatClock();
     private final MapThresholds thresholds = new MapThresholds();
+    private volatile int combatPauseStamp = Integer.MIN_VALUE;
+    private volatile long combatPauseMillis = 10_000L;
     private static final String COMBAT_LOG_BAN_SOURCE = "BuildFFA System";
 
     public GameListener(BFFA01 plugin) {
@@ -152,13 +154,32 @@ public class GameListener implements Listener {
             return;
         }
         scheduler.runTimer(() -> {
-            int combatPauseSeconds = plugin.getConfig().getInt("combat-regen-pause", 10);
-            long pauseMillis = combatPauseSeconds * 1000L;
+            long pauseMillis = combatPauseMillis();
             long now = System.currentTimeMillis();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 scheduler.runOnEntity(player, () -> refreshCombatDisplay(player, now, pauseMillis));
             }
         }, 2L, 2L);
+    }
+
+    private long combatPauseMillis() {
+        int stamp = plugin.configGeneration();
+        if (stamp == combatPauseStamp) {
+            return combatPauseMillis;
+        }
+        int seconds = 10;
+        if (plugin.getConfig() != null) {
+            seconds = Math.max(1, plugin.getConfig().getInt("combat-regen-pause", 10));
+        }
+        long millis = seconds * 1000L;
+        combatPauseMillis = millis;
+        combatPauseStamp = stamp;
+        return millis;
+    }
+
+    static String formatTenths(long remainingMillis) {
+        long tenths = Math.max(0L, (remainingMillis + 50L) / 100L);
+        return (tenths / 10L) + "." + (tenths % 10L);
     }
 
     private boolean isPlayerInCombat(Player player, long now, long pauseMillis) {
@@ -204,9 +225,8 @@ public class GameListener implements Listener {
         } else if (inCombat) {
             Long lastCombat = lastCombatTime.get(id);
             long remainingMillis = pauseMillis - (now - (lastCombat == null ? now : lastCombat));
-            String seconds = String.format(Locale.US, "%.1f", remainingMillis / 1000.0);
             String message = TextLines.render(plugin, "combat-actionbar", "&cIn combat: &e%seconds%s",
-                    Map.of("seconds", seconds));
+                    Map.of("seconds", formatTenths(remainingMillis)));
             player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(message));
         } else if (plugin.presentation() != null) {
             plugin.presentation().idleActionBar(player);
@@ -277,8 +297,7 @@ public class GameListener implements Listener {
         combatClock.forget(player.getUniqueId());
 
         long now = System.currentTimeMillis();
-        int combatPauseSeconds = plugin.getConfig().getInt("combat-regen-pause", 10);
-        long pauseMillis = combatPauseSeconds * 1000L;
+        long pauseMillis = combatPauseMillis();
 
         if (isPlayerInCombat(player, now, pauseMillis)) {
             UUID damagerId = lastDamager.get(player.getUniqueId());
@@ -393,8 +412,7 @@ public class GameListener implements Listener {
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         long now = System.currentTimeMillis();
-        int combatPauseSeconds = plugin.getConfig().getInt("combat-regen-pause", 10);
-        long pauseMillis = combatPauseSeconds * 1000L;
+        long pauseMillis = combatPauseMillis();
 
         if (isPlayerInCombat(player, now, pauseMillis) && !player.hasPermission("bffa.admin")) {
             event.setCancelled(true);
@@ -853,8 +871,7 @@ public class GameListener implements Listener {
         }
         if (event.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED
                 || event.getRegainReason() == EntityRegainHealthEvent.RegainReason.REGEN) {
-            int combatPauseSeconds = plugin.getConfig().getInt("combat-regen-pause", 10);
-            long pauseMillis = combatPauseSeconds * 1000L;
+            long pauseMillis = combatPauseMillis();
             Long lastCombat = lastCombatTime.get(player.getUniqueId());
             if (lastCombat != null && System.currentTimeMillis() - lastCombat < pauseMillis) {
                 event.setCancelled(true);

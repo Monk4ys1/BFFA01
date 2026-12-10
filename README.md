@@ -4,7 +4,7 @@ BuildFFA für Minecraft Java Edition. Ein Jar läuft auf Spigot, Paper, Purpur u
 
 A BuildFFA minigame for Minecraft Java Edition. One jar runs on Spigot, Paper, Purpur, and Folia from **1.20** through the current release.
 
-Version **3.8**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
+Version **3.9**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
 
 **`BFFA01-4.1.jar` nicht aus der Git-Historie oder von einer rohen GitHub-URL laden.** Diese Datei ist ein altes Binary und passt nicht zu diesem Quelltext. Bauen mit `./mvnw verify` aus dem aktuellen Baum (oder ein Release-Asset, das daraus gebaut wurde) und die Prüfsumme prüfen, bevor das Jar auf einen Server kommt.
 
@@ -240,7 +240,7 @@ Das Compiler-Ziel ist Java 17. Ein JDK 17 oder neuer kann bauen.
 ./mvnw verify
 ```
 
-Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 3.8). `target/` ist gitignored. Adventure wird geshadet und verschoben. SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
+Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 3.9). `target/` ist gitignored. Adventure 4.x wird geshadet und verschoben (nicht 5.x, das braucht Java 21). SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
 
 Die Paper-API-Abhängigkeit ist der feste Build `1.20.4-R0.1-20241030.192207-176`. Vertrauenswürdige Maven-Resolver-Prüfsummen in `.mvn/` decken jedes aufgelöste Artefakt ab, und der Build prüft die SHA-512 dieses Jars.
 

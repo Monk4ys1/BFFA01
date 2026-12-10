@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class KeyedCooldownTest {
 
@@ -38,6 +39,20 @@ class KeyedCooldownTest {
 
         assertEquals(2, cooldown.size());
         assertEquals(0L, cooldown.remainingMillis(player, 4_000L));
+        assertEquals(1, cooldown.size());
+        assertEquals(0L, cooldown.remainingMillis(other, 4_000L));
         assertEquals(0, cooldown.size());
+    }
+
+    @Test
+    void sizeSweepClearsStaleEntries() {
+        KeyedCooldown cooldown = new KeyedCooldown(3_000L);
+        for (int i = 0; i < 64; i++) {
+            cooldown.markUsed(UUID.randomUUID(), 1_000L);
+        }
+        assertEquals(64, cooldown.size());
+        cooldown.markUsed(UUID.randomUUID(), 5_000L);
+        assertEquals(1, cooldown.size());
+        assertTrue(cooldown.remainingMillis(UUID.randomUUID(), 5_000L) == 0L);
     }
 }

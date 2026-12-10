@@ -30,7 +30,15 @@ final class JdbcPool implements AutoCloseable {
         config.setMaximumPoolSize(sqlite ? 2 : 4);
         config.setMinimumIdle(1);
         config.setConnectionTimeout(3_000L);
+        config.setValidationTimeout(2_000L);
         config.setInitializationFailTimeout(3_000L);
+        config.setMaxLifetime(600_000L);
+        config.setIdleTimeout(sqlite ? 0L : 300_000L);
+        if (!sqlite) {
+            // MySQL/MariaDB drop idle sockets; keep one warm without racing SQLite's file lock.
+            config.setKeepaliveTime(30_000L);
+        }
+        config.setLeakDetectionThreshold(0L);
         config.setAutoCommit(true);
         config.setRegisterMbeans(false);
         return new JdbcPool(new HikariDataSource(config));

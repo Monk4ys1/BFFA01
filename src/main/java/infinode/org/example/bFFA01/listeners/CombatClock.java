@@ -1,8 +1,8 @@
 package infinode.org.example.bFFA01.listeners;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Bumps a generation only when someone's combat flag changes.
@@ -10,22 +10,20 @@ import java.util.UUID;
  */
 public final class CombatClock {
 
-    private final Map<UUID, Boolean> flags = new HashMap<>();
-    private int generation;
+    private final ConcurrentHashMap<UUID, Boolean> flags = new ConcurrentHashMap<>();
+    private final AtomicInteger generation = new AtomicInteger();
 
-    public synchronized Mark note(UUID id, boolean inCombat) {
+    public Mark note(UUID id, boolean inCombat) {
         if (id == null) {
-            return new Mark(false, generation);
+            return new Mark(false, generation.get());
         }
         Boolean previous = flags.put(id, inCombat);
         boolean changed = previous == null || previous != inCombat;
-        if (changed) {
-            generation++;
-        }
-        return new Mark(changed, generation);
+        int gen = changed ? generation.incrementAndGet() : generation.get();
+        return new Mark(changed, gen);
     }
 
-    public synchronized void forget(UUID id) {
+    public void forget(UUID id) {
         if (id != null) {
             flags.remove(id);
         }
