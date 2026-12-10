@@ -104,7 +104,8 @@ public final class MenuModel {
             boolean armed = confirmId != null && confirmId.equals(offer.id());
             List<String> lore = offerLore(offer, owned);
             if (armed && !owned) {
-                lore.add(confirmLine());
+                // First lore line feeds Control.plain for Floodgate form buttons.
+                lore.add(0, confirmLine());
             }
             add(controls, body, menu.contentSlots().get(i), "buy:" + offer.id(), offer.material().name(), name, lore, owned || armed);
         }
@@ -277,18 +278,28 @@ public final class MenuModel {
 
     private void add(List<MenuView.Control> controls, List<String> body, int slot, String action, String material,
                      String name, List<String> lore, boolean glow) {
-        String plain = MiniText.plain(name);
-        if (lore != null && !lore.isEmpty()) {
-            String detail = MiniText.plain(lore.get(0));
-            if (!detail.isBlank() && !plain.isBlank()) {
-                plain = MiniText.plain(plain + " " + detail);
-            }
-        }
+        String plain = buttonPlain(name, lore);
         MenuView.Control control = new MenuView.Control(slot, action, material, name, lore, glow, plain);
         controls.add(control);
         if (!control.clickable() && body != null && !plain.isBlank()) {
             body.add(plain);
         }
+    }
+
+    /**
+     * Bedrock form buttons only see {@link MenuView.Control#plain()}. The first lore line
+     * is folded into that label so prompts like shop-confirm stay visible.
+     */
+    static String buttonPlain(String name, List<String> lore) {
+        String plain = MiniText.plain(name);
+        if (lore == null || lore.isEmpty()) {
+            return plain;
+        }
+        String detail = MiniText.plain(lore.get(0));
+        if (detail.isBlank() || plain.isBlank()) {
+            return plain.isBlank() ? detail : plain;
+        }
+        return MiniText.plain(plain + " " + detail);
     }
 
     private String confirmLine() {

@@ -46,6 +46,14 @@ class HotPathTest {
     }
 
     @Test
+    void aReplacedScoreboardForcesANametagRescan() {
+        assertTrue(GameListener.needsNametagRescan(null, 1, true));
+        assertTrue(GameListener.needsNametagRescan(3, 3, false));
+        assertEquals(false, GameListener.needsNametagRescan(3, 3, true));
+        assertTrue(GameListener.needsNametagRescan(2, 3, true));
+    }
+
+    @Test
     void benchCombatScansAndMapLookups() {
         int players = 40;
         int ticks = 200;

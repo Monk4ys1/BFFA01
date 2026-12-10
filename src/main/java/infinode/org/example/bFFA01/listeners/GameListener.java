@@ -182,6 +182,10 @@ public class GameListener implements Listener {
         return (tenths / 10L) + "." + (tenths % 10L);
     }
 
+    static boolean needsNametagRescan(Integer seen, int generation, boolean teamsReady) {
+        return seen == null || !teamsReady || CombatClock.rescan(seen, generation);
+    }
+
     private boolean isPlayerInCombat(Player player, long now, long pauseMillis) {
         int safezoneY = safeY();
         if (player.getLocation().getY() >= safezoneY) {
@@ -235,12 +239,14 @@ public class GameListener implements Listener {
             plugin.presentation().tab(player, false);
         }
 
-        Integer seen = boardSeen.get(id);
-        if (seen != null && !CombatClock.rescan(seen, mark.generation())) {
-            return;
-        }
         Scoreboard board = player.getScoreboard();
         if (board == null) {
+            return;
+        }
+        // A new sidebar board has no combat teams yet; rescan even when the generation is quiet.
+        Integer seen = boardSeen.get(id);
+        boolean teamsReady = board.getTeam("combat_red") != null && board.getTeam("combat_safe") != null;
+        if (!needsNametagRescan(seen, mark.generation(), teamsReady)) {
             return;
         }
         Team combatTeam = getOrCreateColoredTeam(board, "combat_red", ChatColor.RED);
