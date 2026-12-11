@@ -30,7 +30,8 @@ public final class MenuModel {
         this.plugin = ui.plugin();
     }
 
-    public MenuView build(org.bukkit.entity.Player player, String id, int page, String arg, List<String> kit, int selected) {
+    public MenuView build(org.bukkit.entity.Player player, String id, int page, String arg, List<String> kit, int selected,
+                          String confirmId) {
         if (player == null || id == null) {
             return null;
         }
@@ -60,7 +61,7 @@ public final class MenuModel {
         List<String> layout = kit;
         int picked = selected;
         if ("shop".equals(id)) {
-            shop(controls, body, menu, shown, mode, player);
+            shop(controls, body, menu, shown, mode, player, confirmId);
         } else if ("kit".equals(id)) {
             layout = kit(controls, menu, player, kit, selected);
             picked = selected;
@@ -81,7 +82,7 @@ public final class MenuModel {
     }
 
     private void shop(List<MenuView.Control> controls, List<String> body, MenuCatalog.Menu menu, int page, String mode,
-                      org.bukkit.entity.Player player) {
+                      org.bukkit.entity.Player player, String confirmId) {
         if (mode.isEmpty() || "root".equals(mode)) {
             for (MenuCatalog.Category category : ui.catalog().categories()) {
                 if (category.slot() < 0 || category.slot() >= menu.size()) {
@@ -100,8 +101,13 @@ public final class MenuModel {
             boolean owned = offer.permanent() && plugin.getDataManager() != null
                     && plugin.getDataManager().hasUpgrade(player.getUniqueId(), offer.id());
             String name = offerName(offer);
+            boolean armed = confirmId != null && confirmId.equals(offer.id());
             List<String> lore = offerLore(offer, owned);
-            add(controls, body, menu.contentSlots().get(i), "buy:" + offer.id(), offer.material().name(), name, lore, owned);
+            if (armed && !owned) {
+                // First lore line feeds Control.plain for Floodgate form buttons.
+                lore.add(0, confirmLine());
+            }
+            add(controls, body, menu.contentSlots().get(i), "buy:" + offer.id(), offer.material().name(), name, lore, owned || armed);
         }
     }
 
@@ -272,18 +278,35 @@ public final class MenuModel {
 
     private void add(List<MenuView.Control> controls, List<String> body, int slot, String action, String material,
                      String name, List<String> lore, boolean glow) {
-        String plain = MiniText.plain(name);
-        if (lore != null && !lore.isEmpty()) {
-            String detail = MiniText.plain(lore.get(0));
-            if (!detail.isBlank() && !plain.isBlank()) {
-                plain = MiniText.plain(plain + " " + detail);
-            }
-        }
+        String plain = buttonPlain(name, lore);
         MenuView.Control control = new MenuView.Control(slot, action, material, name, lore, glow, plain);
         controls.add(control);
         if (!control.clickable() && body != null && !plain.isBlank()) {
             body.add(plain);
         }
+    }
+
+    /**
+     * Bedrock form buttons only see {@link MenuView.Control#plain()}. The first lore line
+     * is folded into that label so prompts like shop-confirm stay visible.
+     */
+    static String buttonPlain(String name, List<String> lore) {
+        String plain = MiniText.plain(name);
+        if (lore == null || lore.isEmpty()) {
+            return plain;
+        }
+        String detail = MiniText.plain(lore.get(0));
+        if (detail.isBlank() || plain.isBlank()) {
+            return plain.isBlank() ? detail : plain;
+        }
+        return MiniText.plain(plain + " " + detail);
+    }
+
+    private String confirmLine() {
+        if (plugin.getMessages() == null) {
+            return "Click again to buy";
+        }
+        return plugin.getMessages().render("shop-confirm", java.util.Map.of());
     }
 
     private String offerName(ShopOffer offer) {

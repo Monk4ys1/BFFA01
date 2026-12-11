@@ -16,7 +16,6 @@ import java.util.regex.Pattern;
 public final class MiniText {
 
     private static final Pattern TOKEN = Pattern.compile("%([A-Za-z0-9_-]+)%");
-    private static final Pattern HEX = Pattern.compile("[0-9a-fA-F]{6}");
     private static final MiniMessage MINI = MiniMessage.miniMessage();
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
             .character(LegacyComponentSerializer.SECTION_CHAR)
@@ -140,13 +139,10 @@ public final class MiniText {
                 continue;
             }
             char next = text.charAt(i + 1);
-            if ((next == '#' || next == 'x' || next == 'X') && marker == '&' && next == '#' && i + 7 < text.length()) {
-                String hex = text.substring(i + 2, i + 8);
-                if (HEX.matcher(hex).matches()) {
-                    out.append("<reset><#").append(hex).append('>');
-                    i += 7;
-                    continue;
-                }
+            if (marker == '&' && next == '#' && i + 7 < text.length() && isHex(text, i + 2, 6)) {
+                out.append("<reset><#").append(text, i + 2, i + 8).append('>');
+                i += 7;
+                continue;
             }
             if (next == 'x' || next == 'X') {
                 String hex = readSectionHex(text, i);
@@ -192,6 +188,19 @@ public final class MiniText {
     private static boolean isFormat(char code) {
         char c = Character.toLowerCase(code);
         return c == 'k' || c == 'l' || c == 'm' || c == 'n' || c == 'o';
+    }
+
+    private static boolean isHex(String text, int start, int length) {
+        int end = start + length;
+        if (end > text.length()) {
+            return false;
+        }
+        for (int i = start; i < end; i++) {
+            if (Character.digit(text.charAt(i), 16) < 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String legacyTag(char code) {

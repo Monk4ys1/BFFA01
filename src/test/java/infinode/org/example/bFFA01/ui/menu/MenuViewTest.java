@@ -33,4 +33,10 @@ class MenuViewTest {
         assertEquals(List.of("open:shop", "close"), view.clickable().stream().map(MenuView.Control::action).toList());
         assertEquals(List.of("Coins 12"), view.body());
     }
+
+    @Test
+    void shopConfirmIsFoldedIntoTheBedrockButtonLabel() {
+        String plain = MenuModel.buttonPlain("Sharpness", List.of("Click again to buy", "Cost 150"));
+        assertEquals("Sharpness Click again to buy", plain);
+    }
 }

@@ -201,10 +201,10 @@ public class ScoreboardManager {
         } catch (Throwable ignored) {
             online = 0;
         }
-        java.util.Map<String, String> values = new java.util.HashMap<>();
+        java.util.Map<String, String> values = new java.util.HashMap<>(16);
         values.put("kills", Integer.toString(kills));
         values.put("deaths", Integer.toString(deaths));
-        values.put("kd", String.format(java.util.Locale.US, "%.2f", kd));
+        values.put("kd", formatKd(kd));
         values.put("streak", Integer.toString(streak));
         values.put("coins", coins);
         values.put("players", Integer.toString(online));
@@ -216,6 +216,16 @@ public class ScoreboardManager {
             values.put("assists", Integer.toString(plugin.getDataManager().assists(player.getUniqueId())));
         }
         return values;
+    }
+
+    private static String formatKd(double kd) {
+        long hundredths = Math.round(kd * 100.0);
+        long whole = hundredths / 100L;
+        long frac = Math.abs(hundredths % 100L);
+        if (frac < 10L) {
+            return whole + ".0" + frac;
+        }
+        return whole + "." + frac;
     }
 
     private void startUpdateTask() {

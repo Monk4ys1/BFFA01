@@ -4,7 +4,7 @@ BuildFFA für Minecraft Java Edition. Ein Jar läuft auf Spigot, Paper, Purpur u
 
 A BuildFFA minigame for Minecraft Java Edition. One jar runs on Spigot, Paper, Purpur, and Folia from **1.20** through the current release.
 
-Version **3.8**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
+Version **3.9**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
 
 **`BFFA01-4.1.jar` nicht aus der Git-Historie oder von einer rohen GitHub-URL laden.** Diese Datei ist ein altes Binary und passt nicht zu diesem Quelltext. Bauen mit `./mvnw verify` aus dem aktuellen Baum (oder ein Release-Asset, das daraus gebaut wurde) und die Prüfsumme prüfen, bevor das Jar auf einen Server kommt.
 
@@ -15,7 +15,7 @@ Release 4.1 hatte `/build` und eine eigene `maps.yml`. Dieser Baum hat beides ni
 - **Karten:** Arenen in `config.yml`, Wechsel über einen Timer. `/bffa reload` lädt die Kartenliste neu, ohne eine laufende Runde zu beenden oder den Timer doppelt zu starten.
 - **Ein Menümodell:** `/menu`, `/shop`, `/kit`, `/maps`, `/stats` und `/settings` bauen dieselbe Seite. Java-Spieler bekommen eine Kiste. Floodgate-Bedrock-Spieler bekommen dasselbe Menü als Cumulus-Formular, wenn `integrations.floodgate.forms` an ist.
 - **Kit:** Hotbar in `/kit` anordnen oder im Inventar sortieren und mit `/savekit` speichern.
-- **Shop:** Dauerhafte Upgrades und Einmal-Items. Angezeigte Münzen sind das Guthaben, das auch abgebucht wird: interne Münzen oder, bei `integrations.vault.shop: vault`, das formatierte Vault-Guthaben.
+- **Shop:** Dauerhafte Upgrades fragen einmal nach, bevor Münzen weg sind (`shop-confirm-permanent` in `menus.yml`). Einmal-Items bleiben ein Klick. Angezeigte Münzen sind das Guthaben, das auch abgebucht wird: interne Münzen oder, bei `integrations.vault.shop: vault`, das formatierte Vault-Guthaben.
 - **Killstreaks und Stats:** Kills, Tode, K/D, Streaks, Schaden verursacht und erhalten (Lebenszeit und aktuelle Serie), Assists. `/stats` zeigt den eigenen Stand, die Kill-Rangliste und die Schadensrangliste.
 - **Schaden im Kampf:** Schwebende Trefferzahlen am Treffer (TextDisplay, sonst ein Rüstungsständer), Actionbar mit Treffer, Combo und restlicher Gesundheit, Kritik- und Sweep-Farben, Zusammenfassung nach Kill oder Tod. Global über `damage.enabled` und `presentation.yml`, je Spieler unter `/settings`. Schnelle Treffer teilen sich eine Zahl und verschwinden von allein.
 - **Mehrere Server:** Optional und für automatisches Skalieren gedacht. Gleiches Jar, gleiche `config.yml`. `network.enabled: auto` schaltet den Cluster ein, sobald der Speicher MySQL oder MariaDB ist. Jede Instanz holt sich eine eigene Id (Umgebungsvariable, Pod-Name oder Zufall) und meldet sich per Heartbeat. YAML bleibt ein einzelner Server ohne weitere Schlüssel.
@@ -214,7 +214,7 @@ Diese Events sind nicht abbrechbar. Die Stats sind dann schon geschrieben:
 
 Damage dealt and taken is stored in hundredths of a health point, for the whole lifetime and for the current life. A hit counts health actually removed plus absorption consumed. Overkill is dropped. Void below the map death height is credited to the last attacker inside `damage.assist-seconds` (default 12). Assists are other players in that window who dealt at least `damage.assist-minimum` (default 2.0).
 
-Live numbers use a TextDisplay when the server has one, otherwise a marker armor stand tagged `bffa_damage`. They expire, merge hits inside `damage.merge-millis`, and stay capped at four per victim. The action bar shows the hit, the running total on that target, and remaining health. Crits and sweep attacks use their own theme lines. A short summary is sent after a kill or death. Turn the whole display off with `damage.enabled: false`, individual channels under `presentation.yml` `damage:`, or per player in `/settings`.
+Permanent shop upgrades ask for a second click before coins are spent. Consumables stay one click. Set `shop-confirm-permanent: false` in `menus.yml` to buy them in one click. Live numbers use a TextDisplay when the server has one, otherwise a marker armor stand tagged `bffa_damage`. They expire, merge hits inside `damage.merge-millis`, and stay capped at four per victim. The action bar shows the hit, the running total on that target, and remaining health. Crits and sweep attacks use their own theme lines. A short summary is sent after a kill or death. Turn the whole display off with `damage.enabled: false`, individual channels under `presentation.yml` `damage:`, or per player in `/settings`.
 
 One YAML or SQLite server needs no network settings. `network.enabled: auto` (the shipped default) turns the cluster on when `storage.type` is `mysql` or `mariadb`. An existing file with `enabled: false` stays local. Copies of one image share the file; environment variables override it in memory:
 
@@ -240,7 +240,7 @@ Das Compiler-Ziel ist Java 17. Ein JDK 17 oder neuer kann bauen.
 ./mvnw verify
 ```
 
-Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 3.8). `target/` ist gitignored. Adventure wird geshadet und verschoben. SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
+Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 3.9). `target/` ist gitignored. Adventure 4.x wird geshadet und verschoben (nicht 5.x, das braucht Java 21). SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
 
 Die Paper-API-Abhängigkeit ist der feste Build `1.20.4-R0.1-20241030.192207-176`. Vertrauenswürdige Maven-Resolver-Prüfsummen in `.mvn/` decken jedes aufgelöste Artefakt ab, und der Build prüft die SHA-512 dieses Jars.
 

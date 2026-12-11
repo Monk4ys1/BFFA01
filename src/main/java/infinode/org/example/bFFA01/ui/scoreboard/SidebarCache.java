@@ -1,8 +1,6 @@
 package infinode.org.example.bFFA01.ui.scoreboard;
 
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Decides whether a sidebar line still matches the values already drawn.
@@ -33,8 +31,6 @@ public final class SidebarCache {
         if (previous == null || next == null) {
             return true;
         }
-        Set<String> known = new HashSet<>(previous.keySet());
-        known.addAll(next.keySet());
         int cursor = 0;
         while (cursor < template.length()) {
             int start = template.indexOf('%', cursor);
@@ -46,7 +42,7 @@ public final class SidebarCache {
                 return true;
             }
             String token = template.substring(start + 1, end);
-            if (!known.contains(token)) {
+            if (!previous.containsKey(token) && !next.containsKey(token)) {
                 return true;
             }
             String before = previous.get(token);

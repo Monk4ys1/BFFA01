@@ -4,7 +4,6 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Locale;
 
 /**
  * HMAC-SHA256 on cross-instance frames. The tag is the first 8 bytes, hex encoded.
@@ -15,6 +14,7 @@ public final class NetworkSeal {
 
     public static final long MAX_SKEW_MILLIS = 30_000L;
     public static final int MAX_FRAME = 240;
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
 
     private NetworkSeal() {
     }
@@ -96,11 +96,13 @@ public final class NetworkSeal {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             byte[] full = mac.doFinal(unsigned.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(16);
+            char[] hex = new char[16];
             for (int i = 0; i < 8; i++) {
-                hex.append(String.format(Locale.ROOT, "%02x", full[i]));
+                int value = full[i] & 0xff;
+                hex[i * 2] = HEX[(value >>> 4) & 0x0f];
+                hex[i * 2 + 1] = HEX[value & 0x0f];
             }
-            return hex.toString();
+            return new String(hex);
         } catch (Exception ex) {
             return "";
         }
