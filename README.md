@@ -4,7 +4,7 @@ BuildFFA für Minecraft Java Edition. Ein Jar läuft auf Spigot, Paper, Purpur u
 
 A BuildFFA minigame for Minecraft Java Edition. One jar runs on Spigot, Paper, Purpur, and Folia from **1.20** through the current release.
 
-Version **3.9**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
+Version **4.0**. Das Plugin ist teilweise KI-unterstützt entstanden. Fehler bitte melden.
 
 **`BFFA01-4.1.jar` nicht aus der Git-Historie oder von einer rohen GitHub-URL laden.** Diese Datei ist ein altes Binary und passt nicht zu diesem Quelltext. Bauen mit `./mvnw verify` aus dem aktuellen Baum (oder ein Release-Asset, das daraus gebaut wurde) und die Prüfsumme prüfen, bevor das Jar auf einen Server kommt.
 
@@ -24,6 +24,7 @@ Release 4.1 hatte `/build` und eine eigene `maps.yml`. Dieser Baum hat beides ni
 - **Sprache:** MiniMessage in `lang/en.yml` und `lang/de.yml`. `language` in `config.yml`.
 - **Integrationen:** Alle optional. Das Jar startet auch ohne sie. Siehe Tabelle unten.
 - **Speicher:** YAML als Standard. SQLite ist enthalten. MySQL oder MariaDB über einen Treiber in `plugins/BFFA01/drivers/`.
+- **Feature-Pack (4.0):** Spawn-Schutz, Enderpearl-Cooldown, Block-Limit, Kill-Rekit, Streak-Kopfgeld, Multi-Kills, First Blood, Session-Stats, Spielzeit, Daily Reward, optional AFK-Kick, `/spec`, Streak-Glow, Anti-Camp, Map-Freeze und konfigurierbare Killstreak-Belohnungen. Alles unter `features:` in `config.yml`.
 
 ## Befehle und Rechte
 
@@ -37,6 +38,7 @@ Release 4.1 hatte `/build` und eine eigene `maps.yml`. Dieser Baum hat beides ni
 | `/shop` | Münz-Shop. | `bffa.shop` |
 | `/maps` | Nächste Karte wählen. | `bffa.maps` |
 | `/settings` | Sidebar, Bossbar, Actionbar, Trefferzahlen und Kill-Effekt. | `bffa.settings` |
+| `/spec` | Zuschauen (optional Zielspieler). Erneut ausführen zum Verlassen. | `bffa.spec` |
 
 `bffa.admin` gilt standardmäßig für Operatoren und enthält `bffa.admin.setmap`, `bffa.admin.swapmap`, `bffa.admin.coins`, `bffa.admin.stats` und `bffa.admin.reload`. Die Spielerbefehle gelten für alle.
 
@@ -191,7 +193,7 @@ Theme, überall dort, wo eine Zeile durch die Anzeige läuft, inklusive Sprachda
 
 PlaceholderAPI hängt die `%` um `bffa_<parameter>`:
 
-`kills`, `deaths`, `kd`, `coins`, `streak`, `rank`, `map`, `kit`, `prefix`, `bedrock`, `protocol`, `client`, `vault`, `online`, `damage`, `damage_taken`, `life_damage`, `life_taken`, `assists`, `network_servers`, `network_players`, `network_id`, `kills_<name>`, `deaths_<name>`, `kd_<name>`, `coins_<name>`, `streak_<name>`, `rank_<name>`, `damage_<name>`, `damage_taken_<name>`, `top_name_<n>`, `top_kills_<n>`, `top_kd_<n>`, `top_damage_<n>`, `top_damage_name_<n>`.
+`kills`, `deaths`, `kd`, `coins`, `streak`, `rank`, `map`, `kit`, `prefix`, `bedrock`, `protocol`, `client`, `vault`, `online`, `damage`, `damage_taken`, `life_damage`, `life_taken`, `assists`, `network_servers`, `network_players`, `network_id`, `session_kills`, `session_deaths`, `playtime`, `playtime_hours`, `kills_<name>`, `deaths_<name>`, `kd_<name>`, `coins_<name>`, `streak_<name>`, `rank_<name>`, `damage_<name>`, `damage_taken_<name>`, `top_name_<n>`, `top_kills_<n>`, `top_kd_<n>`, `top_damage_<n>`, `top_damage_name_<n>`.
 
 MiniPlaceholders nutzt dieselben Namen: `<bffa_kills>`, `<bffa_map>`, `<bffa_top_name:1>`.
 
@@ -240,7 +242,9 @@ Das Compiler-Ziel ist Java 17. Ein JDK 17 oder neuer kann bauen.
 ./mvnw verify
 ```
 
-Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 3.9). `target/` ist gitignored. Adventure 4.x wird geshadet und verschoben (nicht 5.x, das braucht Java 21). SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
+Das Plugin-Jar ist `target/BFFA01-<version>.jar`. Die Version steht in `pom.xml` (aktuell 4.0). `target/` ist gitignored. Adventure 4.x wird geshadet und verschoben (nicht 5.x, das braucht Java 21). SQLite-JDBC liegt neben den Plugin-Klassen. PlaceholderAPI-Stubs werden nicht ins Jar gepackt.
+
+Daily Reward und Spielzeit liegen in `feature-meta.yml` auf der Instanz (nicht im MySQL-Cluster). AFK-Kick und Anti-Camp sind standardmäßig aus (`0`).
 
 Die Paper-API-Abhängigkeit ist der feste Build `1.20.4-R0.1-20241030.192207-176`. Vertrauenswürdige Maven-Resolver-Prüfsummen in `.mvn/` decken jedes aufgelöste Artefakt ab, und der Build prüft die SHA-512 dieses Jars.
 

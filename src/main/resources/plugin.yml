@@ -48,6 +48,11 @@ commands:
     description: Open display and cosmetic settings
     usage: "/settings"
     permission: bffa.settings
+  spec:
+    description: Spectate the arena or a player
+    usage: "/spec [player]"
+    permission: bffa.spec
+    aliases: [spectate]
 
 permissions:
   bffa.admin:
@@ -94,4 +99,7 @@ permissions:
     default: true
   bffa.settings:
     description: Change display and kill effects
+    default: true
+  bffa.spec:
+    description: Enter spectator mode
     default: true

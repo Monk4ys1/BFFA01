@@ -115,6 +115,34 @@ network:
     password: ""
     channel: bffa
 
+# Optional gameplay pack (4.0). Missing keys keep these defaults.
+features:
+  spawn-protection-seconds: 3
+  pearl-cooldown-seconds: 8
+  max-blocks-per-player: 48
+  kill-rekit: true
+  kill-rekit-blocks: 16
+  kill-rekit-arrows: true
+  bounty-enabled: true
+  bounty-min-streak: 5
+  bounty-coins-per-streak: 2
+  multi-kill-window-millis: 8000
+  first-blood: true
+  first-blood-coins: 5
+  daily-reward-enabled: true
+  daily-reward-coins: 25
+  afk-seconds: 0
+  streak-glow-at: 10
+  anti-camp-seconds: 0
+  anti-camp-y-offset: 12
+  anti-camp-damage: 2.0
+  map-freeze-seconds: 2
+  spectate-enabled: true
+  session-stats: true
+  playtime: true
+  # Optional killstreak overrides. Empty keeps 3=speed, 5=cobwebs, 10=gapple.
+  killstreaks: {}
+
 # The time in seconds between map swaps
 map-swap-interval: 600
 

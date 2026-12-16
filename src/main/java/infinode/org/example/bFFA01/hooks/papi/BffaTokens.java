@@ -45,7 +45,11 @@ public final class BffaTokens {
             "%bffa_top_damage_name_<n>%",
             "%bffa_network_servers%",
             "%bffa_network_players%",
-            "%bffa_network_id%"
+            "%bffa_network_id%",
+            "%bffa_session_kills%",
+            "%bffa_session_deaths%",
+            "%bffa_playtime%",
+            "%bffa_playtime_hours%"
     );
 
     private static final Pattern PERCENT = Pattern.compile("%bffa_([^%\\s]+)%", Pattern.CASE_INSENSITIVE);
@@ -154,6 +158,23 @@ public final class BffaTokens {
         }
         if (lower.equals("network_id")) {
             return plain(source.networkId());
+        }
+        if (lower.equals("session_kills") || lower.startsWith("session_kills_")) {
+            UUID id = named(source, viewer, params, "session_kills");
+            return Integer.toString(id == null ? 0 : source.sessionKills(id));
+        }
+        if (lower.equals("session_deaths") || lower.startsWith("session_deaths_")) {
+            UUID id = named(source, viewer, params, "session_deaths");
+            return Integer.toString(id == null ? 0 : source.sessionDeaths(id));
+        }
+        if (lower.equals("playtime") || lower.startsWith("playtime_")) {
+            if (lower.equals("playtime_hours") || lower.startsWith("playtime_hours_")) {
+                UUID id = named(source, viewer, params, "playtime_hours");
+                long seconds = id == null ? 0L : source.playtimeSeconds(id);
+                return String.format(Locale.US, "%.1f", seconds / 3600.0);
+            }
+            UUID id = named(source, viewer, params, "playtime");
+            return Long.toString(id == null ? 0L : source.playtimeSeconds(id));
         }
         return null;
     }

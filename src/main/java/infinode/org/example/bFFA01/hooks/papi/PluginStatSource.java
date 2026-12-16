@@ -219,6 +219,23 @@ public final class PluginStatSource implements StatSource {
         }
     }
 
+    @Override
+    public int sessionKills(UUID id) {
+        return plugin.features() == null || id == null ? 0 : plugin.features().sessionKills(id);
+    }
+
+    @Override
+    public int sessionDeaths(UUID id) {
+        return plugin.features() == null || id == null ? 0 : plugin.features().sessionDeaths(id);
+    }
+
+    @Override
+    public long playtimeSeconds(UUID id) {
+        return plugin.features() == null || id == null
+                ? 0L
+                : plugin.features().playtimeSeconds(id, System.currentTimeMillis());
+    }
+
     private boolean clustered() {
         try {
             return plugin.network() != null && plugin.network().enabled();
