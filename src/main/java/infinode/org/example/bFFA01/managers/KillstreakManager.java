@@ -1,16 +1,8 @@
 package infinode.org.example.bFFA01.managers;
 
 import infinode.org.example.bFFA01.BFFA01;
-import infinode.org.example.bFFA01.compat.PotionEffects;
-import infinode.org.example.bFFA01.compat.ServerScheduler;
 import infinode.org.example.bFFA01.hooks.MatchEvents;
-import infinode.org.example.bFFA01.text.TextLines;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.Map;
 import java.util.UUID;
@@ -40,27 +32,14 @@ public class KillstreakManager {
         }
 
         boolean milestone = false;
-        if (streak == 3) {
-            tell(player, "killstreak-3", "&bKillstreak: 3! You received Speed II!", Map.of());
-            PotionEffectType speed = PotionEffects.speed();
-            if (speed != null) {
-                player.addPotionEffect(new PotionEffect(speed, 20 * 10, 1));
+        if (plugin.features() != null) {
+            var reward = infinode.org.example.bFFA01.features.FeatureSettings.KillstreakTable.reward(
+                    plugin.features().settings().killstreaks(), streak);
+            if (reward != null) {
+                milestone = true;
+                plugin.features().applyStreakEffects(player, streak);
             }
-            milestone = true;
-        } else if (streak == 5) {
-            tell(player, "killstreak-5", "&bKillstreak: 5! You received 5 Cobwebs!", Map.of());
-            player.getInventory().addItem(new ItemStack(Material.COBWEB, 5));
-            milestone = true;
-        } else if (streak == 10) {
-            tell(player, "killstreak-10", "&bKillstreak: 10! You received a Golden Apple!", Map.of());
-            player.getInventory().addItem(new ItemStack(Material.GOLDEN_APPLE, 1));
-            announce("killstreak-broadcast", "&6%player% is on a 10 Killstreak!",
-                    Map.of("player", player.getName(), "streak", Integer.toString(streak)));
-            milestone = true;
-        } else if (streak > 3 && streak % 5 == 0) {
-            tell(player, "killstreak-generic", "&bKillstreak: %streak%!", Map.of("streak", Integer.toString(streak)));
-            announce("killstreak-broadcast", "&6%player% is on a %streak% Killstreak!",
-                    Map.of("player", player.getName(), "streak", Integer.toString(streak)));
+        } else if (streak == 3 || streak == 5 || streak == 10 || (streak > 3 && streak % 5 == 0)) {
             milestone = true;
         }
         if (milestone) {
@@ -82,29 +61,27 @@ public class KillstreakManager {
             plugin.getDataManager().setStreak(uuid, 0);
         }
         if (streak >= 5) {
-            announce("killstreak-ruined", "&c%player%'s Killstreak of %streak% was ruined!",
+            String message = infinode.org.example.bFFA01.text.TextLines.render(plugin, "killstreak-ruined",
+                    "&c%player%'s Killstreak of %streak% was ruined!",
                     Map.of("player", player.getName(), "streak", Integer.toString(streak)));
+            infinode.org.example.bFFA01.compat.ServerScheduler scheduler = plugin.scheduler();
+            for (Player online : org.bukkit.Bukkit.getOnlinePlayers()) {
+                if (scheduler == null) {
+                    online.sendMessage(message);
+                } else {
+                    scheduler.runOnEntity(online, () -> online.sendMessage(message));
+                }
+            }
             MatchEvents.streak(plugin, player, streak, true);
+        }
+        try {
+            player.setGlowing(false);
+        } catch (Throwable ignored) {
+            // Optional cosmetic.
         }
     }
 
     public int getStreak(Player player) {
         return streaks.getOrDefault(player.getUniqueId(), 0);
-    }
-
-    private void tell(Player player, String key, String fallback, Map<String, String> values) {
-        player.sendMessage(TextLines.render(plugin, key, fallback, values));
-    }
-
-    private void announce(String key, String fallback, Map<String, String> values) {
-        String message = TextLines.render(plugin, key, fallback, values);
-        ServerScheduler scheduler = plugin.scheduler();
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            if (scheduler == null) {
-                online.sendMessage(message);
-            } else {
-                scheduler.runOnEntity(online, () -> online.sendMessage(message));
-            }
-        }
     }
 }

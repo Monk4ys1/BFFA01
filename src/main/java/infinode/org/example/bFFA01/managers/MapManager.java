@@ -185,6 +185,9 @@ public class MapManager {
         currentMap = next;
         loadSpawn(currentMap);
         MatchEvents.map(plugin, previous, currentMap);
+        if (plugin.features() != null) {
+            plugin.features().onMapSwap(System.currentTimeMillis());
+        }
 
         String finalMessage = TextLines.prefixed(plugin, "map-swapped",
                 "&7The map has been changed to &e%map%&7!",

@@ -9,6 +9,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * One tracked position. A second place on the same block (slab on slab, snow, candle)
@@ -23,6 +24,7 @@ public final class TrackedPlacement {
     private int pending;
     private boolean warned;
     private Group group;
+    private UUID placer;
 
     /** Halves of one bed, door, or two-high flower. Restored together, without physics. */
     private static final class Group {
@@ -53,6 +55,14 @@ public final class TrackedPlacement {
     /** Captured when the block was tracked, so a later restore does not ask the chunk again. */
     public Location location() {
         return location;
+    }
+
+    public UUID placer() {
+        return placer;
+    }
+
+    public void placer(UUID placer) {
+        this.placer = placer;
     }
 
     private static Location capture(Block block) {

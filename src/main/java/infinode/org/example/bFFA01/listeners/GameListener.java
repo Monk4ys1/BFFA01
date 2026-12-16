@@ -98,6 +98,9 @@ public class GameListener implements Listener {
     }
 
     public void clearAllBlocks() {
+        if (plugin.features() != null) {
+            plugin.features().clearBuildCaps();
+        }
         ServerScheduler scheduler = plugin.scheduler();
         if (scheduler != null && scheduler.folia()) {
             List<TrackedPlacement> snapshot;
@@ -184,6 +187,13 @@ public class GameListener implements Listener {
 
     static boolean needsNametagRescan(Integer seen, int generation, boolean teamsReady) {
         return seen == null || !teamsReady || CombatClock.rescan(seen, generation);
+    }
+
+    public boolean inCombat(Player player) {
+        if (player == null) {
+            return false;
+        }
+        return isPlayerInCombat(player, System.currentTimeMillis(), combatPauseMillis());
     }
 
     private boolean isPlayerInCombat(Player player, long now, long pauseMillis) {
@@ -284,6 +294,9 @@ public class GameListener implements Listener {
         if (plugin.presentation() != null) {
             plugin.presentation().onJoin(player);
         }
+        if (plugin.features() != null) {
+            plugin.features().onJoin(player, System.currentTimeMillis());
+        }
         MatchEvents.join(plugin, player);
     }
 
@@ -294,6 +307,9 @@ public class GameListener implements Listener {
             return;
         }
         String name = player.getName() == null ? "" : player.getName();
+        if (plugin.features() != null) {
+            plugin.features().onQuit(player, System.currentTimeMillis());
+        }
         if (plugin.presentation() != null) {
             plugin.presentation().onQuit(player);
         }
@@ -314,16 +330,21 @@ public class GameListener implements Listener {
             if (damagerId != null) {
                 killer = Bukkit.getPlayer(damagerId);
             }
+            int victimStreak = plugin.getKillstreakManager() == null ? 0 : plugin.getKillstreakManager().getStreak(player);
             Fight fight = settle(player, killer);
             plugin.getDataManager().addDeath(player.getUniqueId());
             plugin.getKillstreakManager().resetStreak(player);
+            if (plugin.features() != null) {
+                plugin.features().onDeath(player);
+            }
             MatchEvents.death(plugin, player, null, fight.killerId, fight.killerName, fight.breakdown);
             if (plugin.damageFeedback() != null) {
                 plugin.damageFeedback().summarizeDeath(player, fight.breakdown);
             }
             if (killer != null && killer.isOnline() && !killer.equals(player)) {
                 Player credited = killer;
-                onEntity(killer, () -> creditKill(credited, null, victimId, victimName, deathAt, true, fight.killerDamage, fight.assists));
+                int streakSnapshot = victimStreak;
+                onEntity(killer, () -> creditKill(credited, null, victimId, victimName, deathAt, true, fight.killerDamage, fight.assists, streakSnapshot));
             }
 
             vampireFangActive.remove(player.getUniqueId());
@@ -437,6 +458,23 @@ public class GameListener implements Listener {
         }
 
         Player player = event.getPlayer();
+        long now = System.currentTimeMillis();
+        if (plugin.features() != null) {
+            plugin.features().touch(player, now);
+            if (plugin.features().freezeBlocks(player, now)
+                    || plugin.features().spectating(player.getUniqueId())) {
+                event.setCancelled(true);
+                return;
+            }
+            int amount = event instanceof org.bukkit.event.block.BlockMultiPlaceEvent multi
+                    && multi.getReplacedBlockStates() != null
+                    ? Math.max(1, multi.getReplacedBlockStates().size())
+                    : 1;
+            if (plugin.features().blockPlace(player, amount)) {
+                event.setCancelled(true);
+                return;
+            }
+        }
         int safezoneY = safeY();
         if (player.getLocation().getY() >= safezoneY) {
             event.setCancelled(true);
@@ -454,8 +492,20 @@ public class GameListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockPlaceMonitor(BlockPlaceEvent event) {
         List<TrackedPlacement> scheduled;
+        UUID placer = event.getPlayer() == null ? null : event.getPlayer().getUniqueId();
+        int committed = 0;
         synchronized (placedBlocks) {
             scheduled = new ArrayList<>(TrackedPlacement.trackEvent(placedBlocks, event));
+            for (TrackedPlacement placement : scheduled) {
+                if (placement.placer() != null) {
+                    continue;
+                }
+                placement.placer(placer);
+                committed += Math.max(1, placement.members().size());
+            }
+        }
+        if (plugin.features() != null && placer != null && committed > 0) {
+            plugin.features().commitBlocks(placer, committed);
         }
         int delaySeconds = plugin.getConfig().getInt("block-remove-delay", 5);
         int warningTime = Math.max(1, delaySeconds - 2);
@@ -477,7 +527,12 @@ public class GameListener implements Listener {
     private void releasePlacement(TrackedPlacement placement) {
         synchronized (placedBlocks) {
             if (placedBlocks.contains(placement) && placement.release()) {
+                int released = placement.members().size();
+                UUID placer = placement.placer();
                 placedBlocks.removeAll(placement.members());
+                if (plugin.features() != null && placer != null) {
+                    plugin.features().releaseBlocks(placer, Math.max(1, released));
+                }
             }
         }
     }
@@ -507,8 +562,15 @@ public class GameListener implements Listener {
         if (from.getX() == to.getX() && from.getY() == to.getY() && from.getZ() == to.getZ()) {
             return;
         }
-        int safeY = deathY();
         Player player = event.getPlayer();
+        long now = System.currentTimeMillis();
+        if (plugin.features() != null) {
+            plugin.features().touch(player, now);
+            if (plugin.features().freezeMove(player, from, to, now)) {
+                event.setTo(to);
+            }
+        }
+        int safeY = deathY();
         if (to.getY() < safeY && player.getHealth() > 0 && !player.isDead()) {
             attributeVoid(player);
             player.setHealth(0.0);
@@ -526,6 +588,15 @@ public class GameListener implements Listener {
             event.setCancelled(true);
             return;
         }
+        if (plugin.features() != null
+                && plugin.features().spawnGuard().isProtected(player.getUniqueId(), System.currentTimeMillis())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (plugin.features() != null && plugin.features().spectating(player.getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
         int safezoneY = safeY();
         if (player.getLocation().getY() >= safezoneY) {
             event.setCancelled(true);
@@ -536,6 +607,16 @@ public class GameListener implements Listener {
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
         if (event.getEntity() instanceof Player victim) {
             Player damager = attacker(event.getDamager());
+            long now = System.currentTimeMillis();
+            if (plugin.features() != null) {
+                if (plugin.features().spawnGuard().isProtected(victim.getUniqueId(), now)
+                        || (damager != null && plugin.features().spawnGuard().isProtected(damager.getUniqueId(), now))
+                        || plugin.features().spectating(victim.getUniqueId())
+                        || (damager != null && plugin.features().spectating(damager.getUniqueId()))) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
             int safezoneY = safeY();
             if (victim.getLocation().getY() >= safezoneY) {
                 return;
@@ -545,10 +626,13 @@ public class GameListener implements Listener {
                 return;
             }
             if (damager != null && !damager.equals(victim)) {
-                long now = System.currentTimeMillis();
                 lastCombatTime.put(victim.getUniqueId(), now);
                 lastCombatTime.put(damager.getUniqueId(), now);
                 lastDamager.put(victim.getUniqueId(), damager.getUniqueId());
+                if (plugin.features() != null) {
+                    plugin.features().touch(damager, now);
+                    plugin.features().touch(victim, now);
+                }
 
                 if (vampireFangActive.getOrDefault(damager.getUniqueId(), false)) {
                     Health.fill(damager);
@@ -601,6 +685,7 @@ public class GameListener implements Listener {
 
         Player dead = event.getEntity();
         Player killer = dead.getKiller();
+        int victimStreak = plugin.getKillstreakManager() == null ? 0 : plugin.getKillstreakManager().getStreak(dead);
         Fight fight = settle(dead, killer);
 
         plugin.getDataManager().addDeath(dead.getUniqueId());
@@ -608,6 +693,9 @@ public class GameListener implements Listener {
         lastCombatTime.remove(dead.getUniqueId());
         lastDamager.remove(dead.getUniqueId());
         combatFlags.put(dead.getUniqueId(), false);
+        if (plugin.features() != null) {
+            plugin.features().onDeath(dead);
+        }
 
         MatchEvents.death(plugin, dead, killer, fight.killerId, fight.killerName, fight.breakdown);
         if (plugin.damageFeedback() != null) {
@@ -622,7 +710,8 @@ public class GameListener implements Listener {
                     "&c%player% &7was killed by &a%killer%&7.",
                     Map.of("player", victimName, "killer", killerName)));
             Player victim = dead;
-            onEntity(killer, () -> creditKill(killer, victim, victimId, victimName, deathAt, false, fight.killerDamage, fight.assists));
+            int streakSnapshot = victimStreak;
+            onEntity(killer, () -> creditKill(killer, victim, victimId, victimName, deathAt, false, fight.killerDamage, fight.assists, streakSnapshot));
             if (plugin.presentation() != null) {
                 plugin.presentation().onDeath(dead, killerName);
             }
@@ -647,7 +736,7 @@ public class GameListener implements Listener {
     }
 
     private void creditKill(Player killer, Player dead, UUID victimId, String victimName, Location deathAt, boolean announce,
-                            double damage, List<DamageCredit> assists) {
+                            double damage, List<DamageCredit> assists, int victimStreak) {
         if (killer == null) {
             return;
         }
@@ -664,6 +753,9 @@ public class GameListener implements Listener {
         plugin.getDataManager().rememberName(killer.getUniqueId(), killerName);
         plugin.getDataManager().addKill(killer.getUniqueId());
         CurrencyRouter.get(plugin).rewardKill(killer);
+        if (plugin.features() != null) {
+            plugin.features().onKill(killer, dead, victimStreak, System.currentTimeMillis());
+        }
         if (plugin.presentation() != null) {
             plugin.presentation().onKill(killer, safeVictim, deathAt);
         }
@@ -672,7 +764,9 @@ public class GameListener implements Listener {
         }
         if (online(killer)) {
             Health.fill(killer);
-            giveKillRewards(killer);
+            if (plugin.features() == null || plugin.features().settings().killRekit()) {
+                giveKillRewards(killer);
+            }
         }
         if (announce) {
             String message = TextLines.prefixed(plugin, "player-killed",
@@ -736,6 +830,8 @@ public class GameListener implements Listener {
     private void giveKillRewards(Player player) {
         int defaultArrows = 0;
         Material blockMat = Material.SANDSTONE;
+        int blockBonus = plugin.features() == null ? 16 : plugin.features().settings().killRekitBlocks();
+        boolean refillArrows = plugin.features() == null || plugin.features().settings().killRekitArrows();
 
         if (plugin.getConfig().contains("kit.inventory")) {
             for (String key : plugin.getConfig().getConfigurationSection("kit.inventory").getKeys(false)) {
@@ -759,20 +855,20 @@ public class GameListener implements Listener {
             if (item == null) {
                 continue;
             }
-            if (item.getType() == Material.ARROW) {
+            if (refillArrows && item.getType() == Material.ARROW) {
                 item.setAmount(defaultArrows);
                 foundArrows = true;
-            } else if (item.getType() == blockMat) {
-                item.setAmount(Math.min(64, item.getAmount() + 16));
+            } else if (blockBonus > 0 && item.getType() == blockMat) {
+                item.setAmount(Math.min(64, item.getAmount() + blockBonus));
                 foundBlocks = true;
             }
         }
 
-        if (!foundArrows && defaultArrows > 0) {
+        if (refillArrows && !foundArrows && defaultArrows > 0) {
             player.getInventory().addItem(new ItemStack(Material.ARROW, defaultArrows));
         }
-        if (!foundBlocks) {
-            player.getInventory().addItem(new ItemStack(blockMat, 16));
+        if (blockBonus > 0 && !foundBlocks) {
+            player.getInventory().addItem(new ItemStack(blockMat, Math.min(64, blockBonus)));
         }
         player.updateInventory();
     }
@@ -786,8 +882,24 @@ public class GameListener implements Listener {
         later(player, () -> {
             if (online(player)) {
                 plugin.getMapManager().teleportToCurrentSpawn(player);
+                if (plugin.features() != null) {
+                    plugin.features().onRespawn(player, System.currentTimeMillis());
+                }
             }
         }, 1L);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPearlLaunch(org.bukkit.event.entity.ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof org.bukkit.entity.EnderPearl)) {
+            return;
+        }
+        if (!(event.getEntity().getShooter() instanceof Player player)) {
+            return;
+        }
+        if (plugin.features() != null && plugin.features().blockPearl(player, System.currentTimeMillis())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler

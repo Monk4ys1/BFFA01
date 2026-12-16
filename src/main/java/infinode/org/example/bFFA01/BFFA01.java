@@ -6,7 +6,9 @@ import infinode.org.example.bFFA01.commands.KitEditorCommand;
 import infinode.org.example.bFFA01.commands.MenuCommand;
 import infinode.org.example.bFFA01.commands.SaveKitCommand;
 import infinode.org.example.bFFA01.commands.ShopCommand;
+import infinode.org.example.bFFA01.commands.SpecCommand;
 import infinode.org.example.bFFA01.commands.StatsCommand;
+import infinode.org.example.bFFA01.features.FeatureHub;
 import infinode.org.example.bFFA01.compat.ServerRuntime;
 import infinode.org.example.bFFA01.compat.ServerScheduler;
 import infinode.org.example.bFFA01.config.ConfigMigrator;
@@ -75,6 +77,7 @@ public final class BFFA01 extends JavaPlugin {
     private volatile int configGeneration;
     private NetworkLink network;
     private BstatsMetrics metrics;
+    private FeatureHub features;
 
     @Override
     public void onLoad() {
@@ -122,6 +125,7 @@ public final class BFFA01 extends JavaPlugin {
         combat = new CombatTracker();
         damageFeedback = new DamageFeedback(this);
         network = new NetworkLink(this);
+        features = new FeatureHub(this);
         killstreakManager = new KillstreakManager(this);
         kitManager = new KitManager(this);
         gameListener = new GameListener(this);
@@ -129,6 +133,11 @@ public final class BFFA01 extends JavaPlugin {
         scoreboardManager = new ScoreboardManager(this);
         hologramManager = new HologramManager(this);
         presentation = new Presentation(this);
+        scheduler.runTimer(() -> {
+            if (features != null) {
+                features.tick(System.currentTimeMillis());
+            }
+        }, 20L, 20L);
 
         getServer().getPluginManager().registerEvents(gameListener, this);
         getServer().getPluginManager().registerEvents(new ShopListener(this), this);
@@ -141,6 +150,7 @@ public final class BFFA01 extends JavaPlugin {
         bind("kit", new KitEditorCommand(this));
         bind("savekit", new SaveKitCommand(this));
         bind("shop", new ShopCommand(this));
+        bind("spec", new SpecCommand(this));
         MenuCommand menus = new MenuCommand(this);
         bind("menu", menus);
         bind("maps", menus);
@@ -229,6 +239,9 @@ public final class BFFA01 extends JavaPlugin {
         if (damageFeedback != null) {
             damageFeedback.reload();
         }
+        if (features != null) {
+            features.reload();
+        }
         if (network != null) {
             network.reload();
         }
@@ -292,4 +305,5 @@ public final class BFFA01 extends JavaPlugin {
     public CombatTracker combat() { return combat; }
     public DamageFeedback damageFeedback() { return damageFeedback; }
     public NetworkLink network() { return network; }
+    public FeatureHub features() { return features; }
 }

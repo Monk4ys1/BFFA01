@@ -78,6 +78,18 @@ public interface StatSource {
         return Math.max(0, online());
     }
 
+    default int sessionKills(UUID id) {
+        return 0;
+    }
+
+    default int sessionDeaths(UUID id) {
+        return 0;
+    }
+
+    default long playtimeSeconds(UUID id) {
+        return 0L;
+    }
+
     default String networkId() {
         return "";
     }
