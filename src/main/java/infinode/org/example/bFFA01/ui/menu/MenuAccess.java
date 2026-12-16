@@ -11,6 +11,9 @@ final class MenuAccess {
     }
 
     static boolean allowed(Player player, String action) {
+        if (player == null || action == null || action.isBlank()) {
+            return false;
+        }
         String node = node(action);
         return node == null || player.hasPermission(node);
     }

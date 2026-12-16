@@ -19,7 +19,9 @@ storage:
     database: bffa
     username: bffa
     password: ""
-    parameters: "useSSL=false&allowPublicKeyRetrieval=true"
+    # Leave empty for driver defaults (prefer TLS). For local MySQL without TLS only:
+    # parameters: "useSSL=false&allowPublicKeyRetrieval=true"
+    parameters: ""
 
 # Armor-stand leaderboard above the current spawn. Leave false unless you want it.
 # backend: auto (DecentHolograms, then FancyHolograms, then armor stands), decentholograms, fancyholograms, armorstand

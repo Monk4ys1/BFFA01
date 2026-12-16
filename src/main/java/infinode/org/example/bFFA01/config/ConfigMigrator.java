@@ -56,7 +56,9 @@ public final class ConfigMigrator {
             config.set("storage.mysql.password", "");
         }
         if (!config.contains("storage.mysql.parameters")) {
-            config.set("storage.mysql.parameters", "useSSL=false&allowPublicKeyRetrieval=true");
+            // Empty keeps driver defaults (prefer TLS). Operators can opt into
+            // useSSL=false&allowPublicKeyRetrieval=true for local non-TLS MySQL.
+            config.set("storage.mysql.parameters", "");
         }
         if (!config.contains("holograms.enabled")) {
             config.set("holograms.enabled", false);
